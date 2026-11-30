@@ -213,7 +213,7 @@ let inside=0;STATIONS.forEach(s=>{if(frames&&frames[hour][s.gy*GW+s.gx]>=1)insid
 function updateCompare(){if(baseline){$('#baseInfo').textContent=`wind FROM ${baseline.P.windFrom}° @ ${baseline.P.windSpd} km/h · reduction ${baseline.P.reduction}% · current ${baseline.P.current.toFixed(2)}\npeak area ${baseline.m.peakArea} km² · mass ${baseline.m.mass} · peak ${baseline.m.peak} RU`;$('#baseBar').style.width='100%'}
 if(scenario&&baseline){const pct=scenario.m.massRaw/baseline.m.massRaw*100;$('#scenBar').style.width=pct+'%';$('#scenInfo').textContent=`wind FROM ${scenario.P.windFrom}° @ ${scenario.P.windSpd} km/h · reduction ${scenario.P.reduction}% · current ${scenario.P.current.toFixed(2)}\npeak area ${scenario.m.peakArea} km² · mass ${scenario.m.mass} · peak ${scenario.m.peak} RU\nmass vs baseline: ${pct.toFixed(1)}% (${(100-pct).toFixed(1)}% less)`}}
 /* ================= RENDERING ================= */
-function cmap(c){const t=Math.max(0,Math.min(1,c/MAXC));if(t<=0.01)return null;
+function cmap(c){const t=Math.max(0,Math.min(1,c/MAXC));if(c<0.22)return null;
 const stops=[[0,[34,211,238]],[.35,[45,212,191]],[.6,[74,222,128]],[.8,[250,204,21]],[1,[248,113,113]]];
 for(let i=1;i<stops.length;i++){if(t<=stops[i][0]){const [t0,a]=stops[i-1],[t1,b]=stops[i];const f=(t-t0)/(t1-t0);return a.map((v,k)=>Math.round(v+(b[k]-v)*f))}}return[248,113,113]}
 function draw(){const cv=$('#simCanvas');if(view==='3d'){cv.style.display='none';$('#view3d').style.display='block';draw3D();return}cv.style.display='block';$('#view3d').style.display='none';
