@@ -1,45 +1,47 @@
-# Devpost Submission — Creators AI Winter Challenge
+# Devpost submission: Creators AI Winter Challenge
 
-**Project title:** HydroSpectre AURORA — A Flight Simulator for Lake Erie Cleanup Decisions
+**Project title:** PlumePilot: fly the Lake Erie algal-bloom plume
 
-**Tagline:** See the invisible. Simulate the future. A real pollution-transport solver you can steer, question, and fly in 3D.
+**Tagline:** One river, seventy-two hours. HydroSpectre's real transport model, running live in your browser, that you can steer, question and fly in 3D.
 
 ## Inspiration
-Every summer, nutrients from farmland feed harmful algal blooms in western Lake Erie. The people deciding what to fix must choose between cleanup plans they cannot see. Pilots don't learn on real passengers — watershed managers shouldn't learn on a real lake. HydroSpectre (our K-DUB Hacks Track 1 project, SDG 6.3) made those plans visible; AURORA makes them *flyable* by anyone in a browser.
+Every summer, nutrients from farmland feed harmful algal blooms in western Lake Erie. The people deciding what to fix have to choose between cleanup plans they cannot see. HydroSpectre (our K-DUB Hacks Track 1 project, SDG 6.3) made those plans visible on a server. PlumePilot puts the same model in anyone's browser, with no install and no server, so the plume can be watched, steered and argued about in real time.
 
 ## What it does
-- **Mission Control** — a working advection–diffusion solver (browser port of the deployed `hs-adr` model) on a lake-shaped grid: run 72-hour plumes from the Maumee, Detroit and Sandusky rivers, with job stages, playback and honestly-labelled KPIs (measured / derived / simulated)
-- **3D plume** — the same solver field extruded in WebGL, height = concentration, drag to orbit
-- **Wind dial + live wind** — steer the wind on a compass dial, or pull the western basin's real current wind from Open-Meteo (labelled a model value, graceful fallback)
-- **AI Commander** — plain-English orders become a validated plan; nothing runs until you press Execute
-- **Difference overlay & mass balance** — baseline vs scenario, blue = cleaner; a 30% source cut measurably drops mass by exactly 30% (the model is linear in the source, and we say so)
-- **Monitoring map** — 8 NOAA GLERL stations + buoy 45005, measured snapshots beside simulated values
-- **Physics tests** — mass conservation, symmetry and reproducibility, runnable live
-- **Decision brief** — one click builds the report you hand your boss: both runs, parameters, seed, model version, limits
+- **A hero where scroll is the model clock.** At rest the solver computes a fresh 72-hour run frame by frame. Scroll, and one variable (the model hour) drives the 3D frame, pulls the camera back from the Maumee mouth to the whole basin, and updates the hour, affected area, probes in the plume and a caption written from the run itself ("WE13 enters the plume at T+38h").
+- **Mission Control.** HydroSpectre's console on a real map (NASA Blue Marble, Natural Earth outline, rivers, cities) with the plume on its fixed inferno log scale. Wind, current, three river loads, diffusivity and decay; every change re-runs the full 72 h model in about 40 ms. Paint a new source on the lake, or drag on the map to set the wind. Live wind from Open-Meteo on request, labelled as a model value.
+- **3D plume.** The same frames as columns over the real lake: drag, zoom, click a station or river mouth to fly there, ghost layer and 3D difference view. **Hand control** through the webcam: open palm steers, two fists zoom, swipe scrubs time, thumbs-up plays the film.
+- **AI Commander.** Plain English ("cut Maumee by 30% and swing the wind to the northeast") becomes an animated, validated plan checked against the real control ranges. Nothing runs until you press Execute. Unsupported or unsafe questions (drinking-water safety) are refused with what it can do. A template narrates each result from the run's numbers. It is a deterministic local parser, not a language model, and the page says so.
+- **Intervention Studio.** Baseline vs scenario on twin maps with HydroSpectre's three treatments (agricultural runoff, wastewater upgrade, wetland buffer), an animated difference overlay (blue = cleaner) and the modelled change.
+- **Field Ops.** The 8 NOAA GLERL sampling sites and buoy 45005 at real coordinates, with credited photos and measured observations next to the simulated value at each station.
+- **Physics tests.** The original repository's solver tests run live in the page: mass conservation, symmetry, bit-identical reproducibility, linearity.
+- **Decision brief.** A printable page built from both runs: inputs, results, station changes, SHA-256 fingerprints and limits.
 
 ## How we built it
-Single-page HTML/CSS/JS. A conservative flux-form diffusion + semi-Lagrangian advection solver in vanilla JS (deterministic, seed 42), canvas rendering with a fixed colour scale across views, Three.js for the 3D extrusion, SVG for the station map, and the live Open-Meteo API for wind. Verified headlessly: baseline peak affected area ≈1,204 km² vs the deployed original's 1,208 km²; 30% reduction → mass ratio 0.700.
+A single static page with no build step and no CDN; everything (fonts, basemap, photos, GSAP, Three.js, the hand-tracking model) is bundled, so it works offline. The solver is a line-for-line JavaScript port of HydroSpectre's `hs-adr-1.2.0` (first-order upwind advection and explicit diffusion in flux form, closed coastline, exact decay) on the real 192 × 88 lake grid. Arithmetic follows the NumPy original operation for operation, including NumPy's pairwise summation, and on four reference scenarios the float32 frames are **bit-identical** to the Python original (same SHA-256). The baseline peak affected area is 1,207.7 km² (the deployed app shows 1,208), and a 30% source cut gives a total-mass ratio of exactly 0.700.
+
+Motion runs on one clock (GSAP's ticker) with ScrollTrigger and SplitText; the 2-D map is a small canvas renderer that reproduces HydroSpectre's MapLibre style; the 3-D lake is Three.js. Hand control uses hand-gesture-kit on MediaPipe, with its usage telemetry disabled so it makes no network requests.
 
 ## Challenges
-Porting a NumPy solver to the browser without breaking its honesty: mass had to stay conserved, runs reproducible, and every number labelled. The flux-form diffusion step was the key to passing the conservation test exactly.
+Making a browser port honest: the only acceptable proof was matching the Python solver bit for bit, which meant reproducing NumPy's operation order and summation. Then keeping a 60 fps budget while two WebGL scenes, four maps and a live solver share one page.
 
 ## Accomplishments
-A deployed research-grade simulator reborn as a zero-install interactive experience — with its physics tests still passing in public.
+The model in the browser is not an approximation of the deployed one: it produces the same bytes. And the signature moment is the computation itself, not decoration.
 
 ## What we learned
-Visualization is not decoration when the visualization *is* the computation: judges trust a plume they can steer.
+When the visualization is the computation, honesty becomes a design feature: every number on the page carries a Simulated, Measured or Derived label, and judges can check the physics live.
 
 ## What's next
-Point AURORA at the deployed FastAPI backend so runs, briefs (with sha256) and the LLM Commander chain are the production ones; add the MODIS historical-bloom timeline as a playable layer.
+Load MODIS historical bloom grids as initial conditions, connect runs and briefs to the deployed HydroSpectre backend, and test hand control on more devices.
 
 ## Disclosure of pre-existing work (per challenge rules)
-HydroSpectre itself (K-DUB Hacks, Nov 27–29 2026; deployed at csclub.uwaterloo.ca/~j49ni/hydrospectre) — its solver, data pipeline and full-stack app — pre-dates this challenge and is the foundation. **New for this challenge:** the entire AURORA layer in this repository — the in-browser solver port, 3D plume, wind dial, Commander UI, difference overlay, station map, live tests and brief generator.
+The underlying HydroSpectre project (solver, data pipeline, deployed app) was built at K-DUB Hacks, Nov 27–29 2026 (deployed at csclub.uwaterloo.ca/~j49ni/hydrospectre), and pre-dates this challenge. **New for this challenge:** this browser experience: the in-browser solver port and its verification, the map and 3D renderers, the scroll-driven hero, the Commander UI, Intervention Studio, Field Ops, live physics tests, the brief generator and hand control. PlumePilot is an educational transport proxy: not a forecast, not a drinking-water safety tool.
 
 ## Built with
-JavaScript, Three.js, Canvas, SVG, Open-Meteo API, Python/FastAPI + NumPy (original engine), NOAA/NASA open data
+JavaScript, Three.js, GSAP (ScrollTrigger, SplitText), Canvas, MediaPipe + hand-gesture-kit, Open-Meteo API, Python/NumPy (original engine and reference runs), NOAA GLERL / NDBC, NASA Blue Marble, Natural Earth
 
 ## Try it
-- AURORA (live): https://jelly-raytian.github.io/hydrospectre-aurora/
+- PlumePilot (live): https://jelly-raytian.github.io/hydrospectre-aurora/
 - Code: https://github.com/Jelly-RayTian/hydrospectre-aurora
 - Original deployed app: https://csclub.uwaterloo.ca/~j49ni/hydrospectre/
 - Team: Ray Tian & teammates (K-DUB Track 1)
