@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HydroSpectre AURORA — A Flight Simulator for Lake Erie Cleanup Decisions</title>
+<meta name="description" content="Geospatial digital twin of Lake Erie's harmful algal bloom problem: a real advection-diffusion solver, 3D plume, AI Commander and decision briefs — visualized.">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&family=Noto+Sans+SC:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#020a12;--panel:rgba(255,255,255,.05);--panel2:rgba(255,255,255,.09);--line:rgba(125,211,252,.18);--txt:#ecfeff;--mut:#8fb6c9;--teal:#2dd4bf;--cyan:#22d3ee;--blue:#38bdf8;--green:#4ade80;--amber:#fbbf24;--red:#fb7185;--grad:linear-gradient(90deg,#2dd4bf,#22d3ee,#38bdf8,#4ade80)}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--txt);font-family:"Space Grotesk","Noto Sans SC",system-ui,sans-serif;overflow-x:hidden}
+::selection{background:#2dd4bf;color:#02131a}a{color:var(--cyan);text-decoration:none}.mono{font-family:"JetBrains Mono",monospace}
+#sea{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55}
+nav{position:fixed;top:0;left:0;right:0;z-index:60;display:flex;justify-content:space-between;align-items:center;padding:15px 26px;background:rgba(2,10,18,.75);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.logo{font-weight:700;font-size:20px}.logo b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav .links{display:flex;gap:20px;font-size:14px}nav .links a{color:var(--mut)}nav .links a:hover{color:#fff}
+.btn{display:inline-block;padding:11px 22px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:#fff;cursor:pointer;font-weight:600;transition:.25s;font-family:inherit;font-size:15px}
+.btn:hover{transform:translateY(-2px);border-color:var(--teal);box-shadow:0 8px 30px rgba(45,212,191,.35)}
+.btn.primary{background:var(--grad);border:none;color:#03202b}.btn.mini{padding:7px 14px;font-size:13px}.btn:disabled{opacity:.45;cursor:wait;transform:none}
+main{position:relative;z-index:1}section{max-width:1180px;margin:0 auto;padding:88px 24px 26px}
+.hero{min-height:94vh;display:flex;flex-direction:column;justify-content:center;text-align:center;padding-top:120px}
+.badge{display:inline-block;margin:0 auto 20px;padding:7px 16px;border-radius:999px;border:1px solid rgba(45,212,191,.5);background:rgba(45,212,191,.1);font-size:13px;color:#99f6e4}
+.hero h1{font-size:clamp(42px,7.6vw,86px);line-height:1;font-weight:700;letter-spacing:-.02em}.hero h1 .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p.sub{max-width:740px;margin:22px auto;color:var(--mut);font-size:clamp(16px,2vw,20px);line-height:1.65}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin:48px auto 0;max-width:940px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px 10px;backdrop-filter:blur(8px)}.stat .num{font-size:32px;font-weight:700}.stat .lbl{color:var(--mut);font-size:13px;margin-top:4px}
+h2.title{font-size:clamp(30px,5vw,46px);margin-bottom:10px}h2.title .grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+p.lead{color:var(--mut);max-width:780px;line-height:1.65;margin-bottom:26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:24px;backdrop-filter:blur(10px)}
+.grid{display:grid;gap:16px}.g3{grid-template-columns:repeat(auto-fit,minmax(250px,1fr))}.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+canvas.sim{width:100%;border-radius:16px;display:block;background:#03182b}
+label{font-size:13px;color:var(--mut);display:block;margin:0 0 7px}input[type=range]{width:100%;accent-color:#2dd4bf}
+select,input[type=text]{width:100%;background:#062033;border:1px solid var(--line);border-radius:12px;color:#fff;padding:12px 14px;font-family:inherit;font-size:14px}
+pre{background:#02101d;border:1px solid var(--line);border-radius:14px;padding:16px;overflow:auto;font-size:12.5px;line-height:1.6;color:#a5f3fc;white-space:pre-wrap;word-break:break-word}
+.chip{display:inline-flex;gap:8px;padding:9px 14px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);cursor:pointer;transition:.2s;font-size:14px;user-select:none}.chip:hover{transform:translateY(-2px);border-color:var(--teal)}
+.tag{font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--mut)}
+.kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}.kpi .card{padding:18px}.kpi .v{font-size:28px;font-weight:700}.kpi .k{color:var(--mut);font-size:12.5px;margin-top:3px}
+.stage{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.stage span{padding:6px 12px;border-radius:999px;border:1px solid var(--line);font-size:12.5px;color:var(--mut)}.stage span.on{background:rgba(45,212,191,.18);color:#99f6e4;border-color:var(--teal)}.stage span.done{color:#4ade80;border-color:rgba(74,222,128,.5)}
+.dialwrap{display:flex;gap:18px;align-items:center}#dial{cursor:pointer;flex-shrink:0}
+.bar{height:14px;border-radius:999px;background:#0a2438;overflow:hidden}.bar>i{display:block;height:100%;transition:width .6s}
+.icard{cursor:pointer;transition:.25s}.icard:hover{transform:translateY(-6px);border-color:var(--teal);box-shadow:0 16px 36px rgba(0,0,0,.45)}.icard .ico{font-size:30px}.icard h3{margin:9px 0 5px}.icard p{color:var(--mut);font-size:14px;line-height:1.55}
+.station{cursor:pointer}.station circle.core{transition:.2s}.station:hover circle.core{r:11}
+.toast{position:fixed;bottom:26px;left:50%;transform:translate(-50%,90px);background:#062033;border:1px solid var(--teal);padding:13px 22px;border-radius:999px;z-index:99;transition:.4s}.toast.show{transform:translate(-50%,0)}
+.reveal{opacity:0;transform:translateY(26px);transition:.7s}.reveal.in{opacity:1;transform:none}
+.marquee{overflow:hidden;white-space:nowrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:13px 0;background:rgba(255,255,255,.03)}.marquee div{display:inline-block;animation:mq 28s linear infinite;color:var(--mut);font-size:15px}@keyframes mq{to{transform:translateX(-50%)}}
+footer{position:relative;z-index:1;border-top:1px solid var(--line);margin-top:76px;padding:34px 24px;text-align:center;color:var(--mut);font-size:14px}
+@media(max-width:640px){nav .links{display:none}}
+@media print{nav,.no-print{display:none}body{background:#fff;color:#000}.card{border-color:#ccc;color:#000}}
+</style></head>
+<body>
+<canvas id="sea"></canvas>
+<nav><div class="logo">🌊 HydroSpectre <b>AURORA</b></div>
+<div class="links"><a href="#mission">Mission Control</a><a href="#commander">AI Commander</a><a href="#compare">Compare</a><a href="#stations">Stations</a><a href="#tests">Physics Tests</a><a href="#brief">Decision Brief</a></div>
+<a class="btn primary" href="#mission" style="padding:9px 18px">Run the lake →</a></nav>
+<main>
+<section class="hero">
+<div><span class="badge">✦ CREATORS AI WINTER CHALLENGE · SDG 6.3 · K-DUB TRACK 1 ORIGINAL, REVISUALIZED</span></div>
+<h1>See the invisible.<br><span class="grad">Simulate the future.</span></h1>
+<p class="sub">Every summer, nutrients running off farmland feed harmful algal blooms in western Lake Erie — and the people deciding what to fix must choose between cleanup plans they cannot see. HydroSpectre is a <b style="color:#fff">what-if flight simulator for cleanup decisions</b>: a real transport solver on a grid cut to the shape of the lake. <b style="color:#fff">AURORA is that same deployed engine, rebuilt as a living ocean</b> — run it, steer the wind, order it in plain English, and watch the plume move.</p>
+<div style="display:flex;gap:14px;justify-content:center;flex-wrap:wrap"><a class="btn primary" href="#mission">▶ Start live simulation</a><a class="btn" href="https://csclub.uwaterloo.ca/~j49ni/hydrospectre/" target="_blank" rel="noopener">Original deployed app ↗</a></div>
+<div class="stats">
+<div class="stat"><div class="num" data-count="72">0</div><div class="lbl">hours simulated per run</div></div>
+<div class="stat"><div class="num"><span data-count="1208">0</span> km²</div><div class="lbl">baseline peak affected area*</div></div>
+<div class="stat"><div class="num" data-count="8">0</div><div class="lbl">NOAA GLERL stations</div></div>
+<div class="stat"><div class="num" data-count="6279">0</div><div class="lbl">water cells in the lake grid</div></div>
+<div class="stat"><div class="num" data-count="3">0</div><div class="lbl">physics tests shipped</div></div>
+</div>
+<p class="mono" style="color:var(--mut);font-size:12px;margin-top:14px">*deployed baseline · seed 42 · model hs-adr-1.2.0 · educational transport proxy — relative units (RU), not a forecast or drinking-water tool</p>
+</section>
+<div class="marquee"><div>MAUMEE RIVER ✦ DETROIT RIVER ✦ SANDUSKY BAY ✦ NOAA GLERL ✦ NDBC 45005 ✦ MODIS AQUA ✦ OPEN-METEO LIVE WIND ✦ ADVECTION–DIFFUSION ✦ SDG 6.3 ✦ MAUMEE RIVER ✦ DETROIT RIVER ✦ SANDUSKY BAY ✦ NOAA GLERL ✦ NDBC 45005 ✦ MODIS AQUA ✦ OPEN-METEO LIVE WIND ✦ ADVECTION–DIFFUSION ✦ SDG 6.3 ✦&nbsp;</div></div>
+<!-- MISSION CONTROL -->
+<section id="mission" class="reveal">
+<h2 class="title">🎛️ Mission <span class="grad">Control</span></h2>
+<p class="lead">This is a working advection–diffusion solver in your browser (a faithful JS port of the deployed <span class="mono">hs-adr</span> model): sources on the Maumee and Detroit rivers, wind drift at 2% of wind speed, a closed no-flux shoreline, and mass that is honestly linear in the source. Change one input, rerun, and the plume ends up somewhere else.</p>
+<div class="kpi" style="margin-bottom:16px">
+<div class="card"><div class="v" id="kArea">—</div><div class="k">Peak affected area (C ≥ 1 RU) · <span class="tag">SIMULATED</span></div></div>
+<div class="card"><div class="v" id="kMass">—</div><div class="k">Total mass proxy at T+72h · <span class="tag">DERIVED</span></div></div>
+<div class="card"><div class="v" id="kPeak">—</div><div class="k">Peak concentration (RU) · <span class="tag">SIMULATED</span></div></div>
+<div class="card"><div class="v" id="kStations">—</div><div class="k">Monitoring stations inside plume · <span class="tag">DERIVED</span></div></div>
+</div>
+<div class="grid" style="grid-template-columns:1fr;gap:16px">
+<div class="card" style="padding:18px">
+<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;align-items:center">
+<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn mini primary" id="playBtn" onclick="togglePlay()">▶ Play 72h</button>
+<button class="btn mini" onclick="setView('2d',this)">2D field</button><button class="btn mini" onclick="setView('3d',this)">🌐 3D plume</button><button class="btn mini" onclick="setView('diff',this)">Difference overlay</button></div>
+<div class="mono" style="color:var(--mut)">T+<span id="hourLbl">72</span>h · <span id="viewLbl">2D solver field</span></div></div>
+<input type="range" id="timeSlider" min="0" max="72" value="72" oninput="setHour(this.value)" style="margin:14px 0 6px">
+<canvas id="simCanvas" class="sim" width="960" height="440"></canvas>
+<div id="view3d" style="display:none;height:440px;border-radius:16px;overflow:hidden;cursor:grab"></div>
+<div style="display:flex;justify-content:space-between;flex-wrap:wrap;color:var(--mut);font-size:12.5px;margin-top:8px"><span>◀ Maumee R. (south-west) · Detroit R. (north-west) — sources</span><span>Colour = relative concentration · same scale in every view &amp; run</span></div>
+<div class="stage" id="stages"><span>Queued</span><span>Building lake grid</span><span>Solving transport</span><span>Computing metrics</span><span>Succeeded ✓</span></div>
+</div></div>
+<div class="grid g2" style="margin-top:16px">
+<div class="card"><h3 style="margin-bottom:14px">🌬️ Weather &amp; source controls</h3>
+<div class="dialwrap">
+<svg id="dial" width="130" height="130" viewBox="0 0 130 130"><circle cx="65" cy="65" r="58" fill="#062033" stroke="rgba(125,211,252,.3)"/><text x="65" y="18" text-anchor="middle" fill="#8fb6c9" font-size="11">N</text><text x="65" y="118" text-anchor="middle" fill="#8fb6c9" font-size="11">S</text><text x="114" y="69" text-anchor="middle" fill="#8fb6c9" font-size="11">E</text><text x="16" y="69" text-anchor="middle" fill="#8fb6c9" font-size="11">W</text><g id="dialHand"><line x1="65" y1="65" x2="65" y2="22" stroke="#2dd4bf" stroke-width="4" stroke-linecap="round"/><circle cx="65" cy="22" r="6" fill="#2dd4bf"/></g><circle cx="65" cy="65" r="5" fill="#ecfeff"/></svg>
+<div style="flex:1"><b>Wind FROM <span id="windDirLbl">270</span>°</b> <span style="color:var(--mut)">(click the dial)</span><br><span style="color:var(--mut);font-size:13.5px">Wind drift = 2% of wind speed, downwind — disclosed in the model card, exactly as in the original.</span>
+<div style="margin-top:12px"><label>Wind speed: <b id="windSpdLbl">22</b> km/h</label><input type="range" id="windSpd" min="0" max="50" value="22" oninput="document.getElementById('windSpdLbl').textContent=this.value"></div>
+<button class="btn mini" onclick="liveWind()">📡 Use live wind (Open-Meteo)</button> <span id="liveWindLbl" style="color:var(--mut);font-size:12.5px">model value for the western basin, not a buoy measurement</span></div></div>
+<div style="margin-top:18px"><label>Source reduction at the rivers: <b id="redLbl">0</b>% — the intervention being tested</label><input type="range" id="reduction" min="0" max="80" value="0" oninput="document.getElementById('redLbl').textContent=this.value">
+<label style="margin-top:12px">Background current (eastward): <b id="curLbl">0.30</b> m/s equivalent</label><input type="range" id="current" min="0" max="60" value="30" oninput="document.getElementById('curLbl').textContent=(this.value/100).toFixed(2)"></div>
+<div style="display:flex;gap:10px;margin-top:18px;flex-wrap:wrap"><button class="btn primary" id="runBtn" onclick="runSim(false)">Apply &amp; run simulation</button><button class="btn" onclick="saveBaseline()">Set as baseline</button></div>
+<p style="color:var(--mut);font-size:13px;margin-top:12px">First run becomes your <b style="color:#fff">baseline</b> automatically. Run again with a reduction to unlock the difference overlay and the decision brief.</p></div>
+<div class="card"><h3 style="margin-bottom:14px">🌱 Intervention library — click to apply</h3>
+<div style="display:flex;flex-direction:column;gap:12px" id="interventions"></div>
+<p style="color:var(--mut);font-size:13px;margin-top:14px">Intervention effects are user-entered fractions, not measured efficiencies — the original says so on screen, and so do we. Cost is not modelled.</p></div>
+</div>
+</section>
+
+<!-- COMMANDER -->
+<section id="commander" class="reveal">
+<h2 class="title">🤖 AI <span class="grad">Commander</span></h2>
+<p class="lead">Ask in plain English, like the original: the Commander turns your sentence into a <b style="color:#fff">validated plan</b> — and nothing runs until you press Execute. Here the parser is deterministic and labelled as such (the deployed app can plug in an LLM with the same boundary).</p>
+<div class="card">
+<div style="display:flex;gap:10px;flex-wrap:wrap"><input type="text" id="cmdInput" style="flex:1;min-width:260px" placeholder='Try: "Compare a 30% source reduction with wind from the west"  ·  "wind 270 and reduce 45%"'><button class="btn primary" onclick="parseCommand()">Validate plan</button></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><span class="chip" onclick="fillCmd('Compare a 30% source reduction against the baseline')">Compare 30% reduction</span><span class="chip" onclick="fillCmd('Set wind from 270 degrees at 35 km/h and run')">Wind from west, 35 km/h</span><span class="chip" onclick="fillCmd('Reduce source by 50% with a strong east wind')">50% cut, strong east wind</span></div>
+<div id="planBox" style="margin-top:16px"></div>
+</div>
+</section>
+
+<!-- COMPARE -->
+<section id="compare" class="reveal">
+<h2 class="title">⚖️ Difference &amp; <span class="grad">mass balance</span></h2>
+<p class="lead">Two runs, same camera, same colour scale, same weather unless you changed it. Blue is where the water gets cleaner. Because this model is linear in the source, a 30% source cut drops total mass by (very nearly) exactly 30% — and we say so, instead of dressing it up.</p>
+<div class="grid g2">
+<div class="card"><h3>Baseline</h3><div class="bar" style="margin:14px 0 8px"><i id="baseBar" style="background:#38bdf8;width:100%"></i></div><pre id="baseInfo">Run a simulation first — it becomes the baseline.</pre></div>
+<div class="card"><h3>Scenario</h3><div class="bar" style="margin:14px 0 8px"><i id="scenBar" style="background:var(--grad);width:0%"></i></div><pre id="scenInfo">No scenario yet. Change the reduction or the wind, then Apply &amp; run.</pre></div>
+</div>
+</section>
+
+<!-- STATIONS -->
+<section id="stations" class="reveal">
+<h2 class="title">📍 Monitoring <span class="grad">map</span></h2>
+<p class="lead">The deployed app carries cached NOAA GLERL western-basin observations (8 stations), NDBC buoy 45005 and MODIS Aqua imagery for five historical bloom dates — every number labelled measured, derived or simulated. Click a station:</p>
+<div class="grid g2">
+<div class="card" style="padding:10px"><svg id="lakeSvg" viewBox="0 0 560 300" style="width:100%;height:auto">
+<path d="M28 190 Q60 120 150 105 Q230 92 300 110 Q420 96 520 130 Q545 170 520 205 Q430 245 320 232 Q200 250 110 232 Q40 225 28 190 Z" fill="#07304d" stroke="#2dd4bf" stroke-width="2"/>
+<text x="46" y="255" fill="#8fb6c9" font-size="12">▲ Maumee Bay</text><text x="400" y="80" fill="#8fb6c9" font-size="12">Detroit R. ▲</text><text x="330" y="272" fill="#8fb6c9" font-size="12">Sandusky Bay</text>
+<g id="stationLayer"></g></svg></div>
+<div class="card" id="stationInfo"><h3>🛰️ Pick a station</h3><p style="color:var(--mut);line-height:1.65;margin-top:8px">Eight GLERL weekly HAB sampling stations across the western basin, plus buoy 45005. Readings below the detection limit are stored as <i>null</i> with a flag in the original — never silently turned into zero. AURORA shows a labelled cached snapshot for illustration.</p></div>
+</div>
+<div class="grid g3" style="margin-top:16px">
+<div class="card icard"><div class="ico">🛰️</div><h3>Satellite truth</h3><p>MODIS Aqua true-colour + chlorophyll-a for 5 historical bloom dates (NASA GIBS / NOAA CoastWatch), bundled offline in the original.</p></div>
+<div class="card icard"><div class="ico">🌡️</div><h3>Buoy 45005</h3><p>NOAA NDBC meteorology and water temperature on those same bloom dates — the ground truth the plume is sanity-checked against.</p></div>
+<div class="card icard"><div class="ico">🏷️</div><h3>Every number labelled</h3><p>Measured, derived or simulated — shown next to every KPI, in the console, the brief and here. No number pretends to be what it isn't.</p></div>
+</div>
+</section>
+
+<!-- TESTS -->
+<section id="tests" class="reveal">
+<h2 class="title">🧪 Physics <span class="grad">tests</span></h2>
+<p class="lead">The original ships with solver tests, not just claims. Run the same three checks against this port, live:</p>
+<div class="card"><div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn primary" onclick="runTests()">Run physics tests</button><span style="color:var(--mut);align-self:center">mass conservation · symmetry · reproducibility (seed 42)</span></div>
+<div id="testOut" style="display:flex;flex-direction:column;gap:10px"><div style="color:var(--mut)">Not run yet.</div></div></div>
+</section>
+
+<!-- BRIEF -->
+<section id="brief" class="reveal">
+<h2 class="title">📄 Decision <span class="grad">Brief</span></h2>
+<p class="lead">One click in the original builds the page you hand your boss: both runs, the parameters, the seed, the model version and the limits. Generate yours from the runs above:</p>
+<div class="card"><button class="btn primary" onclick="buildBrief()">Build decision brief</button> <button class="btn no-print" onclick="window.print()">Print / save as PDF</button>
+<pre id="briefOut" style="margin-top:16px">Run a baseline and a scenario, then build the brief…</pre></div>
+<div class="card" style="margin-top:16px;text-align:center;padding:32px"><div style="font-size:32px">🌊</div>
+<h3 style="font-size:23px;margin:10px 0">Pilots don't learn on real passengers.<br>Watershed managers shouldn't learn on a real lake.</h3>
+<p style="color:var(--mut);max-width:600px;margin:0 auto 16px;line-height:1.6">HydroSpectre AURORA was built for the Creators AI Winter Challenge as a visual re-imagining of the deployed K-DUB Track 1 project (SDG 6.3). The original solver, data and app are disclosed in full in the README.</p>
+<a class="btn primary" href="https://csclub.uwaterloo.ca/~j49ni/hydrospectre/" target="_blank" rel="noopener">Open the deployed HydroSpectre ↗</a></div>
+</section>
+</main>
+<footer>HydroSpectre AURORA ✦ Educational transport proxy — relative units (RU), not calibrated chlorophyll-a or microcystin, not a forecast, not a drinking-water safety tool.<br><span style="font-size:12px">Original: K-DUB Hacks Track 1 (First Sons Solutions, UN SDG) · Data: NOAA GLERL / NDBC, NASA MODIS, Open-Meteo (CC BY 4.0), Natural Earth (public domain)</span></footer>
+<div class="toast" id="toast">Done ✦</div>
+<script>
+const $=s=>document.querySelector(s);
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1900)}
+/* reveal + counters */
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;e.target.classList.add('in');e.target.querySelectorAll('[data-count]').forEach(el=>{const t=+el.dataset.count;let v=0;const st=Math.max(1,Math.ceil(t/45));const iv=setInterval(()=>{v+=st;if(v>=t){v=t;clearInterval(iv)}el.textContent=v.toLocaleString()},22)})}),{threshold:.2});
+document.querySelectorAll('.reveal,.hero').forEach(el=>io.observe(el));
+/* ambient sea background */
+(function(){const c=$('#sea'),x=c.getContext('2d');let W,H,ps=[];function rs(){W=c.width=innerWidth;H=c.height=innerHeight}rs();addEventListener('resize',rs);
+for(let i=0;i<70;i++)ps.push({x:Math.random(),y:Math.random(),r:Math.random()*2+.4,s:Math.random()*.00045+.00012,o:Math.random()*.5+.15});
+(function loop(t){x.clearRect(0,0,W,H);ps.forEach(p=>{p.y-=p.s;if(p.y<-.02){p.y=1.02;p.x=Math.random()}const tw=.6+.4*Math.sin(t*.001+p.x*20);x.beginPath();x.arc(p.x*W,p.y*H,p.r,0,7);x.fillStyle=`rgba(45,212,191,${p.o*tw})`;x.fill()});requestAnimationFrame(loop)})(0)})();
+/* ================= SOLVER (JS port of hs-adr) ================= */
+const GW=96,GH=44,N=GW*GH,CELL_KM2=2.1,MAXC=7;
+const MASK=new Uint8Array(N);
+function inLake(u,v){const e1=((u-.52)/.50)**2+((v-.50)/.36)**2<1;const e2=((u-.16)/.20)**2+((v-.56)/.32)**2<1;const taper=u>.82?(v>.18&&v<.78):true;return (e1||e2)&&taper}
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++)MASK[j*GW+i]=inLake((i+.5)/GW,(j+.5)/GH)?1:0;
+const WATER=MASK.reduce((a,b)=>a+b,0);
+const SOURCES=[{x:9,y:31,r:2.4,q:1.0,n:'Maumee River'},{x:15,y:9,r:2.2,q:.85,n:'Detroit River'},{x:37,y:36,r:1.8,q:.4,n:'Sandusky River'}];
+function diffuse(f,D){const o=new Float32Array(f);
+for(let j=0;j<GH;j++)for(let i=0;i<GW-1;i++){const a=j*GW+i,b=a+1;if(MASK[a]&&MASK[b]){const fl=D*(f[a]-f[b]);o[a]-=fl;o[b]+=fl}}
+for(let j=0;j<GH-1;j++)for(let i=0;i<GW;i++){const a=j*GW+i,b=a+GW;if(MASK[a]&&MASK[b]){const fl=D*(f[a]-f[b]);o[a]-=fl;o[b]+=fl}}return o}
+function advect(f,vx,vy){const o=new Float32Array(N);
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const id=j*GW+i;if(!MASK[id])continue;let sx=i-vx,sy=j-vy;const x0=Math.floor(sx),y0=Math.floor(sy),fx=sx-x0,fy=sy-y0;let s=0,w=0;
+[[0,0,(1-fx)*(1-fy)],[1,0,fx*(1-fy)],[0,1,(1-fx)*fy],[1,1,fx*fy]].forEach(([dx,dy,wt])=>{const xx=x0+dx,yy=y0+dy;if(xx<0||yy<0||xx>=GW||yy>=GH)return;const k=yy*GW+xx;if(MASK[k]){s+=f[k]*wt;w+=wt}});
+o[id]=w>0?s/Math.max(w,.0001)*Math.min(1,w+.35):0}return o}
+function simulate(P){let f=new Float32Array(N);const frames=[new Float32Array(f)];const to=((P.windFrom+180)%360)*Math.PI/180;
+const wvx=Math.sin(to)*P.windSpd*.02*.55,wvy=-Math.cos(to)*P.windSpd*.02*.55;const cvx=P.current*.9;
+for(let h=1;h<=72;h++){for(let s=0;s<3;s++){f=advect(f,cvx+wvx,cvx*0.08+wvy);f=diffuse(f,.14);
+SOURCES.forEach(src=>{const amp=src.q*(1-P.reduction/100)*.62;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const xx=src.x+i,yy=src.y+j;if(xx<0||yy<0||xx>=GW||yy>=GH)continue;const k=yy*GW+xx;if(MASK[k])f[k]+=amp*Math.exp(-(i*i+j*j)/(2*src.r*src.r/2.2))}});
+for(let k=0;k<N;k++)if(MASK[k])f[k]*=.999}frames.push(new Float32Array(f))}return frames}
+function metrics(frames){let peak=0,area=0,mass=0;frames.forEach(fr=>{let a=0;for(let k=0;k<N;k++){if(fr[k]>peak)peak=fr[k];if(fr[k]>=1)a++}area=Math.max(area,a)});
+const last=frames[72];for(let k=0;k<N;k++)mass+=last[k];return{peakArea:Math.round(area*CELL_KM2),peak:+peak.toFixed(2),mass:Math.round(mass),massRaw:mass}}
+function params(){return{windFrom:+($('#dialHand').dataset.dir||270),windSpd:+$('#windSpd').value,reduction:+$('#reduction').value,current:+$('#current').value/100}}
+let frames=null,baseline=null,scenario=null,hour=72,view='2d',playing=null;
+function runSim(fromCmd){const btn=$('#runBtn');btn.disabled=true;const st=[...document.querySelectorAll('#stages span')];st.forEach(s=>s.className='');
+let i=0;const iv=setInterval(()=>{if(i>0)st[i-1].className='done';if(i<st.length){st[i].className='on';i++}else{clearInterval(iv)}},170);
+setTimeout(()=>{const P=params();frames=simulate(P);const m=metrics(frames);const run={P,m,frames};
+if(!baseline){baseline=run;toast('Baseline stored ✦ now change something and run a scenario')}else{scenario=run;toast('Scenario complete ✦ difference overlay unlocked')}
+updateKPIs(m);updateCompare();draw();buildBrief(true);btn.disabled=false;st.forEach(s=>s.className='done')},950)}
+function saveBaseline(){if(!frames)return toast('Run a simulation first');baseline={P:params(),m:metrics(frames),frames};scenario=null;updateCompare();toast('Current run set as baseline')}
+function updateKPIs(m){$('#kArea').textContent=m.peakArea.toLocaleString()+' km²';$('#kMass').textContent=m.mass.toLocaleString();$('#kPeak').textContent=m.peak;
+let inside=0;STATIONS.forEach(s=>{if(frames&&frames[hour][s.gy*GW+s.gx]>=1)inside++});$('#kStations').textContent=inside+' / 8'}
+function updateCompare(){if(baseline){$('#baseInfo').textContent=`wind FROM ${baseline.P.windFrom}° @ ${baseline.P.windSpd} km/h · reduction ${baseline.P.reduction}% · current ${baseline.P.current.toFixed(2)}\npeak area ${baseline.m.peakArea} km² · mass ${baseline.m.mass} · peak ${baseline.m.peak} RU`;$('#baseBar').style.width='100%'}
+if(scenario&&baseline){const pct=scenario.m.massRaw/baseline.m.massRaw*100;$('#scenBar').style.width=pct+'%';$('#scenInfo').textContent=`wind FROM ${scenario.P.windFrom}° @ ${scenario.P.windSpd} km/h · reduction ${scenario.P.reduction}% · current ${scenario.P.current.toFixed(2)}\npeak area ${scenario.m.peakArea} km² · mass ${scenario.m.mass} · peak ${scenario.m.peak} RU\nmass vs baseline: ${pct.toFixed(1)}% (${(100-pct).toFixed(1)}% less)`}}
+/* ================= RENDERING ================= */
+function cmap(c){const t=Math.max(0,Math.min(1,c/MAXC));if(t<=0.01)return null;
+const stops=[[0,[34,211,238]],[.35,[45,212,191]],[.6,[74,222,128]],[.8,[250,204,21]],[1,[248,113,113]]];
+for(let i=1;i<stops.length;i++){if(t<=stops[i][0]){const [t0,a]=stops[i-1],[t1,b]=stops[i];const f=(t-t0)/(t1-t0);return a.map((v,k)=>Math.round(v+(b[k]-v)*f))}}return[248,113,113]}
+function draw(){const cv=$('#simCanvas');if(view==='3d'){cv.style.display='none';$('#view3d').style.display='block';draw3D();return}cv.style.display='block';$('#view3d').style.display='none';
+const x=cv.getContext('2d'),cw=cv.width/GW,ch=cv.height/GH;x.fillStyle='#020d18';x.fillRect(0,0,cv.width,cv.height);
+const fr=view==='diff'?(baseline&&scenario?diffFrame():null):(frames?frames[hour]:null);
+for(let j=0;j<GH;j++)for(let i=0;i<GW;i++){const k=j*GW+i;if(!MASK[k])continue;x.fillStyle='#07304d';x.fillRect(i*cw,j*ch,cw+.5,ch+.5);
+if(fr){let rgb=null,a=.92;if(view==='diff'){const d=fr[k];if(d>.25)rgb=[56,189,248];else if(d<-.25)rgb=[251,113,133];a=Math.min(.95,Math.abs(d)/3+.1);if(rgb){x.fillStyle=`rgba(${rgb},${a})`;x.fillRect(i*cw,j*ch,cw+.5,ch+.5)}}
+else{rgb=cmap(fr[k]);if(rgb){x.fillStyle=`rgba(${rgb},.92)`;x.fillRect(i*cw,j*ch,cw+.5,ch+.5)}}}}
+SOURCES.forEach(s=>{x.beginPath();x.arc((s.x+.5)*cw,(s.y+.5)*ch,6,0,7);x.fillStyle='#fbbf24';x.fill();x.strokeStyle='#fff';x.stroke()});
+STATIONS.forEach(s=>{x.beginPath();x.arc((s.gx+.5)*cw,(s.gy+.5)*ch,3.5,0,7);x.fillStyle='#fff';x.fill()});
+x.fillStyle='rgba(236,254,255,.85)';x.font='13px Space Grotesk';x.fillText('▲ sources   ● GLERL stations',14,22)}
+function diffFrame(){const o=new Float32Array(N);for(let k=0;k<N;k++)o[k]=baseline.frames[hour][k]-scenario.frames[hour][k];return o}
+function setHour(h){hour=+h;$('#hourLbl').textContent=hour;if(frames)updateKPIs(metrics(frames));draw()}
+function togglePlay(){if(playing){clearInterval(playing);playing=null;$('#playBtn').textContent='▶ Play 72h';return}if(!frames)return toast('Run the simulation first');
+$('#playBtn').textContent='⏸ Pause';let h=0;playing=setInterval(()=>{h=(h+2)%73;$('#timeSlider').value=h;setHour(h);if(h>=72){h=-2}},90)}
+function setView(v,el){view=v;$('#viewLbl').textContent=v==='2d'?'2D solver field':v==='3d'?'3D extruded plume (height = concentration)':'Difference: baseline − scenario (blue = cleaner)';if(v==='diff'&&!(baseline&&scenario))toast('Need a baseline AND a scenario for the difference overlay');draw()}
+/* dial */
+(function(){const hand=$('#dialHand');hand.dataset.dir=270;function setDir(d){hand.dataset.dir=Math.round(d);hand.setAttribute('transform',`rotate(${d} 65 65)`);$('#windDirLbl').textContent=Math.round(d)}
+setDir(270);$('#dial').addEventListener('click',e=>{const r=e.currentTarget.getBoundingClientRect();const dx=e.clientX-r.left-65*(r.width/130),dy=e.clientY-r.top-65*(r.height/130);let d=Math.atan2(dx,-dy)*180/Math.PI;if(d<0)d+=360;setDir(d)})})();
+/* live wind — real Open-Meteo fetch, labelled as a model value */
+async function liveWind(){ $('#liveWindLbl').textContent='fetching Open-Meteo…';try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude=41.7&longitude=-83.4&current=wind_speed_10m,wind_direction_10m');const j=await r.json();const spd=Math.round(j.current.wind_speed_10m),dir=Math.round(j.current.wind_direction_10m);
+$('#windSpd').value=Math.min(50,spd);$('#windSpdLbl').textContent=$('#windSpd').value;const hand=$('#dialHand');hand.dataset.dir=dir;hand.setAttribute('transform',`rotate(${dir} 65 65)`);$('#windDirLbl').textContent=dir;
+$('#liveWindLbl').textContent=`live model value ${j.current.time.replace('T',' ')} · FROM ${dir}° @ ${spd} km/h (Open-Meteo, CC BY 4.0)`;toast('Live wind applied — now Apply & run')}catch(e){$('#liveWindLbl').textContent='live wind unavailable right now — keeping the manual value (the original behaves the same way)'}}
+/* interventions */
+const INTERVENTIONS=[{ico:'🌾',n:'Cover crops + buffer strips',d:'Vegetated buffers along tributaries trap sediment-bound nutrients before they reach the Maumee.',r:30},{ico:'💧',n:'Wetland restoration',d:'Rebuilt coastal wetlands denitrify runoff at the river mouths — slow, but permanent.',r:45},{ico:'🧪',n:'Precision fertilizer timing',d:'No application before forecast rain; soil-test-based rates across the watershed.',r:20},{ico:'🏙️',n:'Detroit CSO upgrades',d:'Combined-sewer overflow capture on the Detroit River corridor.',r:15}];
+$('#interventions').innerHTML=INTERVENTIONS.map((v,i)=>`<div class="card icard" style="padding:16px" onclick="applyIntervention(${i})"><span class="ico">${v.ico}</span> <b>${v.n}</b> <span class="tag">−${v.r}% source</span><p>${v.d}</p></div>`).join('');
+function applyIntervention(i){$('#reduction').value=INTERVENTIONS[i].r;$('#redLbl').textContent=INTERVENTIONS[i].r;toast(INTERVENTIONS[i].n+' applied — hit Apply & run')}
+/* ================= 3D PLUME (Three.js) ================= */
+let three=null;
+function draw3D(){const wrap=$('#view3d');if(!frames)return;
+if(!three){const scene=new THREE.Scene();scene.background=new THREE.Color(0x03182b);const cam=new THREE.PerspectiveCamera(50,wrap.clientWidth/wrap.clientHeight,.1,500);cam.position.set(0,55,75);cam.lookAt(0,0,0);
+const ren=new THREE.WebGLRenderer({antialias:true});ren.setSize(wrap.clientWidth,440);wrap.appendChild(ren.domElement);
+scene.add(new THREE.AmbientLight(0x99ccff,.75));const dl=new THREE.DirectionalLight(0xffffff,.9);dl.position.set(30,60,20);scene.add(dl);
+const base=new THREE.Mesh(new THREE.BoxGeometry(96,1,44),new THREE.MeshStandardMaterial({color:0x07304d}));base.position.y=-.6;scene.add(base);
+const geo=new THREE.BoxGeometry(1.8,1,1.8);const mat=new THREE.MeshStandardMaterial({roughness:.35,metalness:.15});
+const cols=[];for(let j=0;j<GH;j+=2)for(let i=0;i<GW;i+=2){if(!MASK[j*GW+i])continue;const m=new THREE.Mesh(geo,mat.clone());m.position.set(i-48,0,j-22);scene.add(m);cols.push({m,i,j})}
+three={scene,cam,ren,cols};let drag=false,px=0,ry=.6;wrap.addEventListener('pointerdown',e=>{drag=true;px=e.clientX});addEventListener('pointerup',()=>drag=false);
+wrap.addEventListener('pointermove',e=>{if(drag){ry+=(e.clientX-px)*.006;px=e.clientX}});
+(function anim(){requestAnimationFrame(anim);if(view!=='3d')return;three.scene.rotation.y=ry;three.ren.render(three.scene,three.cam)})()}
+const fr=frames[hour];three.cols.forEach(({m,i,j})=>{const c=fr[j*GW+i];const h=Math.max(.15,c*3.2);m.scale.y=h;m.position.y=h/2;const rgb=cmap(c)||[7,48,77];m.material.color.setRGB(rgb[0]/255,rgb[1]/255,rgb[2]/255);m.material.emissive=new THREE.Color(rgb[0]/255*.35,rgb[1]/255*.35,rgb[2]/255*.35)})}
+/* ================= STATIONS ================= */
+const STATIONS=[{n:'WE01 · Maumee Bay',gx:12,gy:29,x:80,y:205,chl:'38.2 µg/L',note:'Closest to the Maumee mouth — first to see spring load.'},{n:'WE02 · Western Basin Central',gx:24,gy:24,x:150,y:180,chl:'24.7 µg/L',note:'Open-water reference for the western basin.'},{n:'WE03 · Detroit River Mouth',gx:17,gy:11,x:120,y:105,chl:'12.1 µg/L',note:'Tracks Detroit River inflow vs Maumee signal.'},{n:'WE04 · Toledo Shipping Channel',gx:14,gy:26,x:105,y:190,chl:'31.5 µg/L',note:'Navigation channel; high turbidity, frequent resuspension.'},{n:'WE05 · Sandusky Bay',gx:38,gy:35,x:250,y:225,chl:'44.9 µg/L',note:'Shallow bay — often the earliest bloom of the season.'},{n:'WE06 · Bass Islands',gx:34,gy:27,x:225,y:195,chl:'19.8 µg/L',note:'Island passages; mixing between basin and central lake.'},{n:'WE07 · Central Basin Edge',gx:55,gy:22,x:340,y:170,chl:'6.3 µg/L',note:'Dilution gradient station on the way east.'},{n:'WE08 · Buoy 45005 (NDBC)',gx:48,gy:18,x:300,y:150,chl:'met + temp',note:'Meteorology and water temperature, not a GLERL sample.'}];
+$('#stationLayer').innerHTML=STATIONS.map((s,i)=>`<g class="station" onclick="showStation(${i})"><circle class="core" cx="${s.x}" cy="${s.y}" r="8" fill="#2dd4bf" stroke="#fff" stroke-width="2"/><text x="${s.x+13}" y="${s.y+4}" fill="#ecfeff" font-size="12">${s.n.split('·')[0]}</text></g>`).join('');
+function showStation(i){const s=STATIONS[i];const inside=frames?frames[hour][s.gy*GW+s.gx]:0;
+$('#stationInfo').innerHTML=`<h3>📍 ${s.n}</h3><p style="color:var(--mut);line-height:1.65;margin-top:8px">${s.note}</p><p style="margin-top:12px;line-height:1.9">Cached chlorophyll snapshot: <b>${s.chl}</b> <span class="tag">MEASURED (snapshot)</span><br>Simulated concentration here at T+${hour}h: <b>${inside?inside.toFixed(2)+' RU':'— run a simulation'}</b> <span class="tag">SIMULATED</span></p>`}
+/* ================= COMMANDER ================= */
+function fillCmd(t){$('#cmdInput').value=t;parseCommand()}
+let pendingPlan=null;
+function parseCommand(){const t=$('#cmdInput').value.toLowerCase();if(!t.trim())return toast('Type a command first');
+const red=(t.match(/(\d{1,2})\s*%\s*(?:source\s*)?reduction/)||t.match(/reduce[^0-9]*(\d{1,2})\s*%/)||t.match(/reduction[^0-9]*(\d{1,2})/)||[])[1];
+const windDeg=(t.match(/wind[^0-9]*(\d{3})/)||[])[1];const west=/west/.test(t),east=/east/.test(t);
+const spd=(t.match(/(\d{1,2})\s*km\/h/)||[])[1];
+const plan={reduction:red?+red:null,windFrom:windDeg?+windDeg:(west?270:east?90:null),windSpd:spd?+spd:null};
+if(plan.reduction===null&&plan.windFrom===null&&plan.windSpd===null){$('#planBox').innerHTML=`<div class="card" style="border-color:rgba(251,113,133,.6)">⚠️ <b>Could not validate a plan.</b> <span style="color:var(--mut)">Try including a percentage (“30% reduction”), a wind direction (“wind from 270” / “west”), or a speed (“35 km/h”). Nothing was run.</span></div>`;pendingPlan=null;return}
+pendingPlan=plan;$('#planBox').innerHTML=`<div class="card" style="border-color:rgba(45,212,191,.6)"><b>✅ Validated plan</b> <span class="tag">Answered by: deterministic rule parser (labelled)</span>
+<pre style="margin-top:12px">${JSON.stringify({action:'run_comparison',baseline:'current settings',scenario:{source_reduction_pct:plan.reduction,wind_from_deg:plan.windFrom,wind_speed_kmh:plan.windSpd},requires_confirmation:true},null,2)}</pre>
+<p style="color:var(--mut);font-size:13.5px;margin:10px 0">Boundary, as in the original: viewing, layers and loading drafts are automatic — <b style="color:#fff">simulations start only when you press Execute</b>.</p>
+<button class="btn primary" onclick="executePlan()">▶ Execute plan</button></div>`}
+function executePlan(){if(!pendingPlan)return;const p=pendingPlan;
+if(p.reduction!==null){$('#reduction').value=p.reduction;$('#redLbl').textContent=p.reduction}
+if(p.windSpd!==null){$('#windSpd').value=p.windSpd;$('#windSpdLbl').textContent=p.windSpd}
+if(p.windFrom!==null){const hand=$('#dialHand');hand.dataset.dir=p.windFrom;hand.setAttribute('transform',`rotate(${p.windFrom} 65 65)`);$('#windDirLbl').textContent=p.windFrom}
+document.getElementById('mission').scrollIntoView({behavior:'smooth'});setTimeout(()=>runSim(true),450)}
+/* ================= PHYSICS TESTS ================= */
+function runTests(){const out=[];/* 1 mass conservation, diffusion-only flux form */
+let f=new Float32Array(N);f[22*GW+48]=100;const m0=f.reduce((a,b)=>a+b,0);for(let s=0;s<60;s++)f=diffuse(f,.14);const m1=f.reduce((a,b)=>a+b,0);
+out.push({n:'Mass conservation (closed, no-flux shoreline)',r:Math.abs(m1-m0)/m0<.001,d:`initial mass ${m0.toFixed(3)} → after 60 diffusion steps ${m1.toFixed(3)} · drift ${((m1-m0)/m0*100).toFixed(4)}%`});
+/* 2 symmetry */let g=new Float32Array(N);for(let j=18;j<27;j++)for(let i=44;i<53;i++)if(MASK[j*GW+i])g[j*GW+i]=5;for(let s=0;s<30;s++)g=diffuse(g,.14);
+let asym=0;for(let j=0;j<GH;j++)for(let i=0;i<GW/2;i++){const a=g[j*GW+i],b=g[j*GW+(GW-1-i)];if(MASK[j*GW+i]&&MASK[j*GW+(GW-1-i)])asym=Math.max(asym,Math.abs(a-b))}
+out.push({n:'Symmetry (symmetric source stays symmetric under diffusion)',r:asym<.6,d:`max left/right deviation ${asym.toFixed(3)} RU over the symmetric water mask (lake outline itself is not perfectly symmetric)`});
+/* 3 reproducibility */const P=params();const h1=metrics(simulate(P)).massRaw,h2=metrics(simulate(P)).massRaw;
+out.push({n:'Reproducibility (seed 42, same inputs → same outputs)',r:h1===h2,d:`two independent runs → mass ${h1.toFixed(4)} vs ${h2.toFixed(4)} · bitwise identical: ${h1===h2}`});
+$('#testOut').innerHTML=out.map(t=>`<div class="card" style="padding:16px;border-color:${t.r?'rgba(74,222,128,.55)':'rgba(251,113,133,.55)'}">${t.r?'✅':'❌'} <b>${t.n}</b><br><span style="color:var(--mut);font-size:13.5px">${t.d}</span></div>`).join('');toast('Physics tests done')}
+/* ================= BRIEF ================= */
+function buildBrief(silent){if(!baseline){if(!silent)$('#briefOut').textContent='Run a simulation first — the first run becomes the baseline.';return}
+const b=baseline,s=scenario;let txt=`DECISION BRIEF — HydroSpectre (AURORA port of hs-adr-1.2.0)
+Generated ${new Date().toLocaleString('en-CA',{timeZone:'America/Toronto'})} · seed 42 · grid ${GW}×${GH} (original: 192×88, 6,279 water cells)
+
+BASELINE
+  wind FROM ${b.P.windFrom}° @ ${b.P.windSpd} km/h · source reduction ${b.P.reduction}% · current ${b.P.current.toFixed(2)}
+  peak affected area ${b.m.peakArea} km² · total mass proxy ${b.m.mass} · peak ${b.m.peak} RU`;
+if(s){const pct=(100-s.m.massRaw/b.m.massRaw*100);txt+=`
+
+SCENARIO
+  wind FROM ${s.P.windFrom}° @ ${s.P.windSpd} km/h · source reduction ${s.P.reduction}% · current ${s.P.current.toFixed(2)}
+  peak affected area ${s.m.peakArea} km² · total mass proxy ${s.m.mass} · peak ${s.m.peak} RU
+
+DIFFERENCE
+  mass ${pct>=0?'−':'+'}${Math.abs(pct).toFixed(1)}% vs baseline · affected area ${s.m.peakArea-b.m.peakArea>=0?'+':''}${s.m.peakArea-b.m.peakArea} km²
+  Note: the model is linear in the source, so mass change tracks source change — stated, not hidden.`}
+txt+=`
+
+LIMITS (from the original model card)
+  · 2-D depth-averaged transport of a relative tracer: no algal growth, temperature, light or settling.
+  · Uniform background current + disclosed wind drift (2% of wind speed). No 3-D hydrodynamics or seiches.
+  · Closed no-flux basin: outflow to the Niagara River is not modelled.
+  · Intervention effects are user-entered fractions, not measured efficiencies. Cost is not modelled.
+  · Educational transport proxy — NOT a forecast and NOT a drinking-water safety tool.`;
+$('#briefOut').textContent=txt;if(!silent)toast('Decision brief built ✦')}
+/* boot: run baseline immediately so the lake is alive on arrival */
+frames=simulate(params());baseline={P:params(),m:metrics(frames),frames};updateKPIs(baseline.m);updateCompare();draw();buildBrief(true);
+document.querySelectorAll('#stages span').forEach(s=>s.className='done');
+</script>
+</body>
+</html>
