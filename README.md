@@ -4,6 +4,8 @@
 
 A radically visual re-imagining of [**HydroSpectre**](https://csclub.uwaterloo.ca/~j49ni/hydrospectre/) — the geospatial digital twin of Lake Erie's nutrient / harmful-algal-bloom problem built for K-DUB Hacks Track 1 (First Sons Solutions, UN SDG 6.3). Built for the **Creators AI Winter Challenge** (Devpost).
 
+**▶ Live demo: https://jelly-raytian.github.io/hydrospectre-aurora/** · Repository: https://github.com/Jelly-RayTian/hydrospectre-aurora
+
 > Educational transport proxy. Concentrations are **relative units (RU)**, not calibrated chlorophyll-a or microcystin. Not a forecast and not a drinking-water safety tool — exactly as the original states.
 
 ## What's in AURORA (all interactive, all working)

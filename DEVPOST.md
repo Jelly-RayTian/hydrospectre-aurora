@@ -39,6 +39,7 @@ HydroSpectre itself (K-DUB Hacks, Nov 27–29 2026; deployed at csclub.uwaterloo
 JavaScript, Three.js, Canvas, SVG, Open-Meteo API, Python/FastAPI + NumPy (original engine), NOAA/NASA open data
 
 ## Try it
-- AURORA: serve `index.html` (`python3 -m http.server 8000`)
+- AURORA (live): https://jelly-raytian.github.io/hydrospectre-aurora/
+- Code: https://github.com/Jelly-RayTian/hydrospectre-aurora
 - Original deployed app: https://csclub.uwaterloo.ca/~j49ni/hydrospectre/
 - Team: Ray Tian & teammates (K-DUB Track 1)
