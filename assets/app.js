@@ -777,12 +777,7 @@
   $$('.btn').forEach(fx);
   $('#rmBtn').onclick = () => { const on = !document.body.classList.contains('rm'); document.body.classList.toggle('rm', on); $('#rmBtn').classList.toggle('on', on); try { sessionStorage.setItem('pp-rm', on ? '1' : ''); } catch (e) { } };
   try { if (sessionStorage.getItem('pp-rm') || REDUCED) { document.body.classList.add('rm'); $('#rmBtn').classList.add('on'); } } catch (e) { }
-  if (matchMedia('(pointer:fine)').matches && !REDUCED && window.gsap) {
-    // the native cursor stays visible; the ring follows it on GSAP's clock
-    document.body.classList.add('cur'); const c = $('#cur'), d = $('#curDot');
-    const qx = gsap.quickTo(c, 'x', { duration: .35, ease: 'power3.out' }), qy = gsap.quickTo(c, 'y', { duration: .35, ease: 'power3.out' });
-    addEventListener('pointermove', e => { gsap.set(d, { x: e.clientX, y: e.clientY }); qx(e.clientX); qy(e.clientY); const t = e.target, hot = t.closest && t.closest('a,button,input,select,.scrub,.hs-station,.hs-source,[data-hot="1"]'); const paint = t.tagName === 'CANVAS' && t.parentElement && t.parentElement.id === 'mainMap' && st.mode === 'paint'; c.classList.toggle('paint', paint); c.classList.toggle('hot', !!hot && !paint); });
-  }
+
   const navA = $$('header nav a'), nio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) navA.forEach(a => { const on = a.getAttribute('href') === '#' + e.target.id; a.classList.toggle('act', on); on ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'); }); }), { rootMargin: '-45% 0px -50% 0px' }); $$('main section').forEach(s => nio.observe(s));
   addEventListener('resize', () => { drawScrub(); if (st.run) { cmpChart(); drawObs(); } });
   setInterval(() => { $('#clock').textContent = new Date().toISOString().slice(11, 19) + ' UTC'; }, 1000);
